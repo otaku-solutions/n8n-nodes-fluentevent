@@ -11,9 +11,9 @@ FluentEvent 1.3.0 (2026-12-04), WPManageNinja. Checked against the plugin source
 - Errors: 422 `{ message, errors: { field: { rule: message } } }`; 404 from `findOrFail()`; 403 `rest_forbidden` from a policy.
 - Getting the plugin: not on wordpress.org; fluentevent.com emails a download link. The plugin's own updater uses a public registry: `POST https://fluentapi.wpmanageninja.com/addons?fluent-cart=get_license_version` with `addon_slug=fluent-event` answers `package` (`.../addons/download/fluent-event/<version>.zip`) and a SHA-256 `checksum`. The lab's 1.3.0 came from there (checksum matched).
 
-## 2. Routes (36 in 1.3.0)
+## 2. Routes (41 in 1.4.0)
 
-`fluentevent-routes.json` lists every route with the node operation that calls it. The docs list 34; 1.3.0 adds `POST /events/{eventId}/guests/bulk-action` and `POST /portal/events/{id}/register`.
+`fluentevent-routes.json` lists every route with the node operation that calls it. The docs list 34; 1.3.0 adds `POST /events/{eventId}/guests/bulk-action` and `POST /portal/events/{id}/register`; 1.4.0 (2026-12-11) adds saved venues: `GET`/`POST /venues`, `GET /venues/options`, `PATCH`/`DELETE /venues/{id}` (marked `since` in the JSON).
 
 Not called by the node, and why:
 
@@ -42,6 +42,9 @@ Guest > Create (admin) adds a visitor or a member to any event, which covers wha
 | Bulk action | `POST .../guests/bulk-action` | `message`, `guests` (changed rows; none on delete) |
 | Reports | `GET /reports` | `stats` (title/icon/amount per figure), `ongoing_events`, `upcoming_events`, `top_events` |
 | Guest trends | `GET /reports/guest-trends` | `range`, `granularity`, `xAxisData`, `series[{name, data}]` |
+| Venue list | `GET /venues` | `venues{data, total, per_page, current_page}` (no `last_page`) |
+| Venue options | `GET /venues/options` | `venues` (array, A to Z, no search) |
+| Venue write | `POST`, `PATCH /venues/{id}` | `venue` |
 | Users | `GET /users` | `users` (50 at most, id/name/email/avatar) |
 | Settings | `GET/POST /settings/general`, `/email`, `/email-notifications` | `settings` (general adds `pages`) |
 | Pages | `GET /settings/pages?key=events_page_id` | `pages` (50 at most) |
@@ -64,6 +67,9 @@ List filters: `search`, `calendar_id`, `status` (one value; an array or a comma 
 Send: `name`*, `email`* (unique per event), `user_id` (WordPress user, unique per event), `status` (`going` default, `not_going`, `checked_in`, `waitlisted`, `cancelled`), `send_email` (bool: queues the confirmation, cancellation or waitlist email). Update is partial. Bulk: `action` (`change_status`, `delete`), `guest_ids[]` (max 100), `status`, `send_email`.
 Response: `id, event_id, name, email, user_id, status, source, checked_in_at, created_at, updated_at, avatar` (create adds `calendar_id, group_id, is_buyer`).
 List: `search`, `status`, `order_by` (`id`, `name`, `email`, `status`, `created_at`), `order_type` (default `DESC` by `id`), `page`, `per_page` (max 100). No single-guest GET.
+
+### Venue (1.4.0, a `fevent_venue` term)
+Send: `name`* (unique), `address`* (max 500), `city`, `zip_code`, `country`, `map_url`. `PATCH` validates and saves the whole venue: fields left out are cleared (verified live 2026-12-19). Response: `id, name, address, city, zip_code, country, map_url, full_address`. List: `search`, `page`, `per_page` (max 100), newest first. No single-venue GET.
 
 ### Settings
 - General: `default_events_view` (`cards`, `timeline`, `calendar`), `disable_event_view_switch` (`yes`/`no`), `events_page_id` (a published page), `event_slug`. Each optional (`sometimes`).

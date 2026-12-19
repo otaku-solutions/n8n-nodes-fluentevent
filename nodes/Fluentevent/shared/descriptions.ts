@@ -40,6 +40,26 @@ export const calendarLocator: INodeProperties = {
 	],
 };
 
+/** A saved venue (FluentEvent 1.4.0 and later), by ID. */
+export const venueLocator: INodeProperties = {
+	displayName: 'Venue',
+	name: 'venueId',
+	description: 'The saved venue, by its numeric ID',
+	type: 'resourceLocator',
+	default: { mode: 'list', value: '' },
+	required: true,
+	modes: [
+		{
+			displayName: 'From List',
+			name: 'list',
+			type: 'list',
+			placeholder: 'Select a venue...',
+			typeOptions: { searchListMethod: 'searchVenues', searchable: true },
+		},
+		idMode('e.g. 4'),
+	],
+};
+
 /** An event, by ID. */
 export const eventLocator: INodeProperties = {
 	displayName: 'Event',

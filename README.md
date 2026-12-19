@@ -33,7 +33,7 @@
 
 Two nodes and one credential:
 
-- **FluentEvent** works with calendars, events, guests, reports, settings, WordPress users and the FluentCommunity portal's events. It covers every FluentEvent REST route an API client can call.
+- **FluentEvent** works with calendars, events, guests, saved venues, reports, settings, WordPress users and the FluentCommunity portal's events. It covers every FluentEvent REST route an API client can call.
 - **FluentEvent Trigger** watches for new guests and new events, and starts your workflow once for each one.
 
 Typical workflows:
@@ -82,9 +82,9 @@ A visitor registers, and the workflow tells the team.
 
 ## 🎯 Why this node?
 
-- **🧩 The whole API.** Every admin route of FluentEvent 1.3 is an operation, from calendars to email reminder settings.
+- **🧩 The whole API.** Every admin route of FluentEvent 1.4 is an operation, from calendars to email reminder settings.
 - **🕒 Time zones handled.** Give an event's start with an offset (`2026-12-18T23:00:00Z`) or as wall-clock time, plus the event's time zone, and FluentEvent gets the right moment.
-- **🔎 Pick, don't paste IDs.** Calendars, events, guests, users and pages come from searchable lists. An event can also be found by the slug in its page URL.
+- **🔎 Pick, don't paste IDs.** Calendars, events, guests, venues, users and pages come from searchable lists. An event can also be found by the slug in its page URL.
 - **✅ Bulk check-in.** Move up to 100 guests to a status, or remove them, in one request.
 - **📐 Follows the API as documented.** Each operation sends what FluentEvent's REST API takes. There are no hidden extra requests, and nothing is worked around.
 - **⏱️ A trigger that doesn't replay history.** The first check after you activate a workflow only records where to start, so existing guests never fire it.
@@ -135,6 +135,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Report | Get Guest Trends (one item per day), Get Overview |
 | Setting | Create Events Page, Get Email, Get Email Notifications, Get General, Get Many Pages, Preview Email, Update Email, Update Email Notifications, Update General |
 | User | Get Many (WordPress users to link to guests) |
+| Venue | Create, Delete, Get Many, Update (saved venues, FluentEvent 1.4.0 and later) |
 
 Get, Get Many and Create return a simplified record (10 or fewer fields) by default. Set **Output** to **Raw** for the full record, or to **Selected Fields** to choose exactly which fields come back. The ID is always included.
 
@@ -185,6 +186,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 
 - **Times.** FluentEvent reads an event's start and end in the event's time zone. A time with an offset or `Z` is converted into that time zone, and a time without one is read as already in it. Responses carry each time in UTC (`start_at`), in the event's zone (`start_at_local`) and in the site's zone (`start_at_site`).
 - **Updating an event or calendar.** FluentEvent saves the whole record, so **Update** asks for every required field (title, times, location, registration, status). Options under **Additional Fields** that you leave out keep their values.
+- **Updating a venue.** FluentEvent saves the whole venue: **Update** asks for the name and address, and any of City, ZIP Code, Country or Map URL you leave out is cleared.
 - **Guests.** A guest's status is Going, Not Going, Checked In, Waitlisted or Cancelled. Admins can add guests past an event's capacity. **Send Email** sends FluentEvent's confirmation, cancellation or waitlist email for the change.
 - **Bulk actions.** **Update Many** and **Delete Many** take up to 100 guest IDs of one event, separated by commas. Delete Many sends no emails.
 - **Settings.** **Update Email Notifications** needs the reminder setting and its times (5 minutes to 30 days before the event); the other emails left out keep their setting.

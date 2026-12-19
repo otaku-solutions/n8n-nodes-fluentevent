@@ -39,7 +39,7 @@ function request(resource: string, operation: string) {
 	return option?.routing?.request;
 }
 
-describe('requests (verified on FluentEvent 1.3.0, 2026-12-06)', () => {
+describe('requests (verified on FluentEvent 1.3.0, 2026-12-06; venues on 1.4.0, 2026-12-19)', () => {
 	it.each([
 		['calendar', 'update', 'PATCH', '/calendars/{calendarId}'],
 		['event', 'create', 'POST', '/events'],
@@ -55,6 +55,10 @@ describe('requests (verified on FluentEvent 1.3.0, 2026-12-06)', () => {
 		['setting', 'updateEmailNotifications', 'POST', '/settings/email-notifications'],
 		['communityEvent', 'register', 'POST', '/community/events/{eventId}/register'],
 		['user', 'getAll', 'GET', '/users'],
+		['venue', 'create', 'POST', '/venues'],
+		['venue', 'getAll', 'GET', '/venues'],
+		['venue', 'update', 'PATCH', '/venues/{venueId}'],
+		['venue', 'delete', 'DELETE', '/venues/{venueId}'],
 	])('%s.%s → %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -91,6 +95,11 @@ describe('body and query mapping uses FluentEvent field names', () => {
 		['communityEvent', 'getPostSlug', 'eventSlug', 'query', 'slug'],
 		['communityEvent', 'getPostSlug', 'spaceSlug', 'query', 'space'],
 		['communityEvent', 'register', 'status', 'body', 'status'],
+		['venue', 'create', 'name', 'body', 'name'],
+		['venue', 'update', 'address', 'body', 'address'],
+		['venue', 'create', 'zipCode', 'body', 'zip_code'],
+		['venue', 'update', 'mapUrl', 'body', 'map_url'],
+		['venue', 'getAll', 'search', 'query', 'search'],
 	])('%s.%s %s → %s %s', (resource, operation, name, type, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type, property });
 	});
