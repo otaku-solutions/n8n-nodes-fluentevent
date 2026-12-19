@@ -39,7 +39,7 @@ function request(resource: string, operation: string) {
 	return option?.routing?.request;
 }
 
-describe('requests (verified on FluentEvent 1.3.0, 2026-12-06)', () => {
+describe('requests (verified on FluentEvent 1.3.0, 2026-12-06; venues on 1.4.0, 2026-12-19)', () => {
 	it.each([
 		['calendar', 'update', 'PATCH', '/calendars/{calendarId}'],
 		['event', 'create', 'POST', '/events'],
@@ -55,6 +55,10 @@ describe('requests (verified on FluentEvent 1.3.0, 2026-12-06)', () => {
 		['setting', 'updateEmailNotifications', 'POST', '/settings/email-notifications'],
 		['communityEvent', 'register', 'POST', '/community/events/{eventId}/register'],
 		['user', 'getAll', 'GET', '/users'],
+		['venue', 'create', 'POST', '/venues'],
+		['venue', 'getAll', 'GET', '/venues'],
+		['venue', 'update', 'PATCH', '/venues/{venueId}'],
+		['venue', 'delete', 'DELETE', '/venues/{venueId}'],
 	])('%s.%s → %s %s', (resource, operation, method, url) => {
 		expect(request(resource, operation)).toMatchObject({ method, url });
 	});
@@ -69,8 +73,15 @@ describe('body and query mapping uses FluentEvent field names', () => {
 		['event', 'create', 'entryType', 'body', 'entry_type'],
 		['event', 'create', 'description', 'body', 'description_md'],
 		['event', 'create', 'showGuestCount', 'body', 'show_guest_count'],
+		['event', 'create', 'venueSource', 'body', 'venue_source'],
+		['event', 'update', 'city', 'body', 'city'],
+		['event', 'create', 'zipCode', 'body', 'zip_code'],
+		['event', 'update', 'country', 'body', 'country'],
+		['event', 'create', 'mapUrl', 'body', 'map_url'],
 		['event', 'getAll', 'calendarId', 'query', 'calendar_id'],
 		['event', 'getAll', 'period', 'query', 'period'],
+		['event', 'getAll', 'paginate', 'query', 'paginate'],
+		['communityEvent', 'getAll', 'paginate', 'query', 'paginate'],
 		['guest', 'create', 'sendEmail', 'body', 'send_email'],
 		['guest', 'create', 'userId', 'body', 'user_id'],
 		['guest', 'update', 'userId', 'body', 'user_id'],
@@ -91,6 +102,11 @@ describe('body and query mapping uses FluentEvent field names', () => {
 		['communityEvent', 'getPostSlug', 'eventSlug', 'query', 'slug'],
 		['communityEvent', 'getPostSlug', 'spaceSlug', 'query', 'space'],
 		['communityEvent', 'register', 'status', 'body', 'status'],
+		['venue', 'create', 'name', 'body', 'name'],
+		['venue', 'update', 'address', 'body', 'address'],
+		['venue', 'create', 'zipCode', 'body', 'zip_code'],
+		['venue', 'update', 'mapUrl', 'body', 'map_url'],
+		['venue', 'getAll', 'search', 'query', 'search'],
 	])('%s.%s %s → %s %s', (resource, operation, name, type, property) => {
 		expect(sendOf(resource, operation, name)).toMatchObject({ type, property });
 	});
@@ -113,5 +129,25 @@ describe('from version 1.1, optional fields sit in a collection', () => {
 				!allowed.has(property.name),
 		);
 		expect(loose.map((property) => property.name)).toEqual([]);
+	});
+});
+
+describe('event venue source (FluentEvent 1.4.0)', () => {
+	const field = (name: string) =>
+		properties.find(
+			(property) =>
+				property.name === name && property.displayOptions?.show?.resource?.includes('event'),
+		);
+
+	it("sends no venue_source for 'This Event Only'", () => {
+		const value = field('venueSource')?.routing?.send?.value;
+		expect(value).toBe("={{ $value === 'custom' ? undefined : $value }}");
+		expect(field('venueSource')?.default).toBe('custom');
+	});
+
+	it('asks for a saved venue only with Saved Venue, and for a name otherwise', () => {
+		expect(field('savedVenueId')?.displayOptions?.show?.venueSource).toEqual(['saved']);
+		expect(field('venue')?.displayOptions?.show?.venueSource).toEqual(['custom', 'new']);
+		expect(field('savedVenueId')?.routing?.send?.preSend).toHaveLength(1);
 	});
 });

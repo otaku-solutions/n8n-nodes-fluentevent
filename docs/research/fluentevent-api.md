@@ -11,9 +11,9 @@ FluentEvent 1.3.0 (2026-12-04), WPManageNinja. Checked against the plugin source
 - Errors: 422 `{ message, errors: { field: { rule: message } } }`; 404 from `findOrFail()`; 403 `rest_forbidden` from a policy.
 - Getting the plugin: not on wordpress.org; fluentevent.com emails a download link. The plugin's own updater uses a public registry: `POST https://fluentapi.wpmanageninja.com/addons?fluent-cart=get_license_version` with `addon_slug=fluent-event` answers `package` (`.../addons/download/fluent-event/<version>.zip`) and a SHA-256 `checksum`. The lab's 1.3.0 came from there (checksum matched).
 
-## 2. Routes (36 in 1.3.0)
+## 2. Routes (41 in 1.4.0)
 
-`fluentevent-routes.json` lists every route with the node operation that calls it. The docs list 34; 1.3.0 adds `POST /events/{eventId}/guests/bulk-action` and `POST /portal/events/{id}/register`.
+`fluentevent-routes.json` lists every route with the node operation that calls it. The docs list 34; 1.3.0 adds `POST /events/{eventId}/guests/bulk-action` and `POST /portal/events/{id}/register`; 1.4.0 (2026-12-11) adds saved venues: `GET`/`POST /venues`, `GET /venues/options`, `PATCH`/`DELETE /venues/{id}` (marked `since` in the JSON).
 
 Not called by the node, and why:
 
@@ -42,6 +42,9 @@ Guest > Create (admin) adds a visitor or a member to any event, which covers wha
 | Bulk action | `POST .../guests/bulk-action` | `message`, `guests` (changed rows; none on delete) |
 | Reports | `GET /reports` | `stats` (title/icon/amount per figure), `ongoing_events`, `upcoming_events`, `top_events` |
 | Guest trends | `GET /reports/guest-trends` | `range`, `granularity`, `xAxisData`, `series[{name, data}]` |
+| Venue list | `GET /venues` | `venues{data, total, per_page, current_page}` (no `last_page`) |
+| Venue options | `GET /venues/options` | `venues` (array, A to Z, no search) |
+| Venue write | `POST`, `PATCH /venues/{id}` | `venue` |
 | Users | `GET /users` | `users` (50 at most, id/name/email/avatar) |
 | Settings | `GET/POST /settings/general`, `/email`, `/email-notifications` | `settings` (general adds `pages`) |
 | Pages | `GET /settings/pages?key=events_page_id` | `pages` (50 at most) |
@@ -56,14 +59,17 @@ Guest > Create (admin) adds a visitor or a member to any event, which covers wha
 Send: `title` (required), `slug` (required on create unless it can be made from the title; unique), `status` (`public`, `private`, `draft`; required), `theme_color` (`#rrggbb`). `description` exists in the table but is not fillable through the API. Response: `id, title, slug, description, status, meta{theme_color}, created_by, created_at, updated_at`, list adds `events_count, guests_count`, get adds `creator_name`.
 
 ### Event (`fevent_event` post + `fevent_event_details`)
-Send flat: `calendar_id`*, `title`*, `description_md` (Markdown), `status`* (`public`, `unlisted`, `private`, `draft`), `start_at`*, `end_at`* (local `Y-m-d H:i:s` in `timezone`), `timezone` (IANA; default the site's), `venue_type`* (`offline`, `online`, `hybrid`), `venue` (required for offline/hybrid), `address`, `online_meeting_url` (required for online/hybrid), `cover_url`, `entry_type`* (`rsvp`, `open`, `none`), `show_guest_count`, `show_spots_left`, `waitlist` (`yes`/`no`), `capacity` (0 = unlimited), `start_display` (`relative`, `countdown`). * = required on create and on update. Unsent meta keys keep their stored value on update; `description_md` left out keeps the description.
-Response: `id, post_id, calendar_id, parent_event_id, status, start_at, end_at, timezone, venue_type, meta{...}, created_at, updated_at, guests_count, title, start_at_local, end_at_local, start_at_site, end_at_site, calendar{id,title,meta}`; get adds `slug`, `description` (HTML), `meta.description_md`.
+Send flat: `calendar_id`*, `title`*, `description_md` (Markdown), `status`* (`public`, `unlisted`, `private`, `draft`), `start_at`*, `end_at`* (local `Y-m-d H:i:s` in `timezone`), `timezone` (IANA; default the site's), `venue_type`* (`offline`, `online`, `hybrid`), `venue` (required for offline/hybrid unless a saved venue is linked), `address`, `city`, `zip_code`, `country`, `map_url` (1.4.0), `venue_source` (1.4.0: `saved` needs `venue_id`; `new` with no `venue_id` saves `venue` + `address` as a new venue, name unique, address required; left out keeps the typed place on the event only), `venue_id` (1.4.0, a saved venue), `online_meeting_url` (required for online/hybrid), `cover_url`, `entry_type`* (`rsvp`, `open`, `none`), `show_guest_count`, `show_spots_left`, `waitlist` (`yes`/`no`), `capacity` (0 = unlimited), `start_display` (`relative`, `countdown`). * = required on create and on update. Unsent meta keys keep their stored value on update; `description_md` left out keeps the description.
+Response: `id, post_id, calendar_id, parent_event_id, status, start_at, end_at, timezone, venue_type, meta{...}, created_at, updated_at, guests_count, title, start_at_local, end_at_local, start_at_site, end_at_site, calendar{id,title,meta}`, from 1.4.0 `venue_id` and `location{type, online_url, venue_id, venue, address, city, zip_code, country, map_url, full_address}` (list and get only; create/update answers leave them out); get adds `slug`, `description` (HTML), `meta.description_md`.
 List filters: `search`, `calendar_id`, `status` (one value; an array or a comma list matches nothing), `period` (`upcoming`: not ended, soonest first; `past`: newest first; empty: nearest to now first), `start_date`/`end_date`/`timezone` (date window), `paginate`, `page`, `per_page` (max 100). No `order_by`.
 
 ### Guest (`fevent_guests`)
 Send: `name`*, `email`* (unique per event), `user_id` (WordPress user, unique per event), `status` (`going` default, `not_going`, `checked_in`, `waitlisted`, `cancelled`), `send_email` (bool: queues the confirmation, cancellation or waitlist email). Update is partial. Bulk: `action` (`change_status`, `delete`), `guest_ids[]` (max 100), `status`, `send_email`.
 Response: `id, event_id, name, email, user_id, status, source, checked_in_at, created_at, updated_at, avatar` (create adds `calendar_id, group_id, is_buyer`).
 List: `search`, `status`, `order_by` (`id`, `name`, `email`, `status`, `created_at`), `order_type` (default `DESC` by `id`), `page`, `per_page` (max 100). No single-guest GET.
+
+### Venue (1.4.0, a `fevent_venue` term)
+Send: `name`* (unique), `address`* (max 500), `city`, `zip_code`, `country`, `map_url`. `PATCH` validates and saves the whole venue: fields left out are cleared (verified live 2026-12-19). Response: `id, name, address, city, zip_code, country, map_url, full_address`. List: `search`, `page`, `per_page` (max 100), newest first. No single-venue GET.
 
 ### Settings
 - General: `default_events_view` (`cards`, `timeline`, `calendar`), `disable_event_view_switch` (`yes`/`no`), `events_page_id` (a published page), `event_slug`. Each optional (`sometimes`).
@@ -79,7 +85,7 @@ List: `search`, `status`, `order_by` (`id`, `name`, `email`, `status`, `created_
 - `search` (login, email, display name), `role_in` (comma-separated roles). 50 at most, ordered by display name.
 
 ### Community
-- List: `space` (space slug), `scope` (`upcoming` default, `past`, other = nearest first), `search`, `from`/`to`/`timezone`, `page`, `per_page`. Only events whose FluentCommunity post the connected user can see.
+- List: `space` (space slug), `scope` (`upcoming` default, `past`, other = nearest first), `search`, `from`/`to`/`timezone`, `paginate` (false with a `from`/`to` window of at most 62 days returns the whole window), `page`, `per_page`. Only events whose FluentCommunity post the connected user can see.
 - Register: `status` (`going`, `not_going`), `name` (open events). Acts as the connected WordPress user. Rate limit 10 a minute.
 
 ## 5. Verified quirks (2026-12-06)

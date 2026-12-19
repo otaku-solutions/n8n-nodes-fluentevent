@@ -7,6 +7,7 @@ import { guestFields, guestOperations } from './resources/guest';
 import { reportFields, reportOperations } from './resources/report';
 import { settingFields, settingOperations } from './resources/setting';
 import { userFields, userOperations } from './resources/user';
+import { venueFields, venueOperations } from './resources/venue';
 
 export class Fluentevent implements INodeType {
 	description: INodeTypeDescription = {
@@ -21,7 +22,7 @@ export class Fluentevent implements INodeType {
 		defaultVersion: 1.1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Manage calendars, events and guest lists, check guests in, and read event reports in FluentEvent',
+			'Manage calendars, events, venues and guest lists, check guests in, and read event reports in FluentEvent',
 		defaults: {
 			name: 'FluentEvent',
 		},
@@ -52,6 +53,7 @@ export class Fluentevent implements INodeType {
 					{ name: 'Report', value: 'report' },
 					{ name: 'Setting', value: 'setting' },
 					{ name: 'User', value: 'user' },
+					{ name: 'Venue', value: 'venue' },
 				],
 				default: 'event',
 			},
@@ -69,6 +71,8 @@ export class Fluentevent implements INodeType {
 			...settingFields,
 			userOperations,
 			...userFields,
+			venueOperations,
+			...venueFields,
 		],
 	};
 

@@ -103,6 +103,41 @@
  },
  {
   "m": "GET",
+  "p": "/venues",
+  "controller": "VenueController@getVenues",
+  "op": "venue.getAll",
+  "since": "1.4.0"
+ },
+ {
+  "m": "GET",
+  "p": "/venues/options",
+  "controller": "VenueController@getVenueOptions",
+  "listSearch": "searchVenues",
+  "since": "1.4.0"
+ },
+ {
+  "m": "POST",
+  "p": "/venues",
+  "controller": "VenueController@createVenue",
+  "op": "venue.create",
+  "since": "1.4.0"
+ },
+ {
+  "m": "PATCH",
+  "p": "/venues/{id}",
+  "controller": "VenueController@updateVenue",
+  "op": "venue.update",
+  "since": "1.4.0"
+ },
+ {
+  "m": "DELETE",
+  "p": "/venues/{id}",
+  "controller": "VenueController@deleteVenue",
+  "op": "venue.delete",
+  "since": "1.4.0"
+ },
+ {
+  "m": "GET",
   "p": "/reports",
   "controller": "ReportController@getReports",
   "op": "report.getOverview"

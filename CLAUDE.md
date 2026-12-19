@@ -15,7 +15,7 @@
 - `AGENTS.md` and `.agents/*.md`: n8n's own guidance on nodes, credentials, properties and versioning. Not repeated here; do not edit them.
 - `.claude/rules/*.md`: FluentEvent API facts, vendor docs first, node UX, credentials and secrets, the build/lint/test gate, release and publish, branching.
 - `docs/n8n-node-checklist.md`: every n8n requirement with its status in this repo. `docs/n8n/`: n8n's node docs and lint rules, copied.
-- `docs/research/fluentevent-api.md`: the build contract: connection, response shapes, the resource → operation map, verified quirks and open items. `docs/research/fluentevent-routes.json`: every REST route of FluentEvent 1.3.0, from the plugin's `app/Http/Routes/api.php`.
+- `docs/research/fluentevent-api.md`: the build contract: connection, response shapes, the resource → operation map, verified quirks and open items. `docs/research/fluentevent-routes.json`: every REST route of FluentEvent 1.4.0, from the plugin's `app/Http/Routes/api.php`.
 
 ## Commands
 

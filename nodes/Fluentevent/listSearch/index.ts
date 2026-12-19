@@ -142,8 +142,29 @@ async function searchCommunityEvents(
 	};
 }
 
+/**
+ * Saved venues (FluentEvent 1.4.0 and later), A to Z. The options route takes
+ * no search, so the typed text narrows the list it returns.
+ */
+async function searchVenues(
+	this: ILoadOptionsFunctions,
+	filter?: string,
+): Promise<INodeListSearchResult> {
+	const response = await fluentApiRequest.call(this, 'GET', '/venues/options');
+	const records = (getPath(response, 'venues') as IDataObject[] | undefined) ?? [];
+	const needle = (filter ?? '').toLowerCase();
+	const results: INodeListSearchItems[] = records
+		.filter((venue) => !needle || String(venue.name).toLowerCase().includes(needle))
+		.map((venue) => ({
+			name: `${String(venue.name)} (#${String(venue.id)})`,
+			value: String(venue.id),
+		}));
+	return { results };
+}
+
 export const listSearch = {
 	searchCalendars,
+	searchVenues,
 	searchEvents,
 	searchGuests,
 	searchUsers,

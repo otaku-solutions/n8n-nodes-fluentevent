@@ -81,6 +81,12 @@ describe('postReceive helpers', () => {
 		expect(out).toHaveLength(2);
 	});
 
+	it('unwrap reads an unpaged list where the paginator was', async () => {
+		const { ctx } = context({});
+		const out = await unwrap('events.data').call(ctx, items({ events: [{ id: 1 }, { id: 2 }] }), ok({}));
+		expect(out).toHaveLength(2);
+	});
+
 	it('simplify follows the Output parameter', async () => {
 		const input = items({ id: 1, title: 'Hello', noise: true, extra: 2 });
 		const run = async (params: IDataObject) =>
@@ -186,5 +192,31 @@ describe('paginateAll', () => {
 			page: 3,
 			per_page: 100,
 		});
+	});
+});
+
+describe('paginateAll', () => {
+	const pager = (pages: number[][]) => {
+		const makeRoutingRequest = vi.fn();
+		for (const ids of pages) {
+			makeRoutingRequest.mockResolvedValueOnce(ids.map((id) => ({ json: { id } })));
+		}
+		const ctx = { makeRoutingRequest } as unknown as IExecutePaginationFunctions;
+		const requestData = { options: { qs: {} } } as unknown as DeclarativeRestApiSettings.ResultOptions;
+		return { run: () => paginateAll.call(ctx, requestData), makeRoutingRequest };
+	};
+
+	it('stops at a short page', async () => {
+		const full = Array.from({ length: 100 }, (_, i) => i + 1);
+		const { run, makeRoutingRequest } = pager([full, [101, 102]]);
+		expect(await run()).toHaveLength(102);
+		expect(makeRoutingRequest).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops when an unpaged list comes back again', async () => {
+		const all = Array.from({ length: 150 }, (_, i) => i + 1);
+		const { run, makeRoutingRequest } = pager([all, all]);
+		expect(await run()).toHaveLength(150);
+		expect(makeRoutingRequest).toHaveBeenCalledTimes(2);
 	});
 });

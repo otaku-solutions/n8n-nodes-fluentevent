@@ -17,6 +17,15 @@ describe('listSearch', () => {
 		});
 	});
 
+	it('searchVenues narrows the options list by the typed name', async () => {
+		const { ctx, request } = loader([
+			{ venues: [{ id: 4, name: 'Lab Hall' }, { id: 5, name: 'Studio B' }] },
+		]);
+		const out = await listSearch.searchVenues.call(ctx, 'lab');
+		expect(out).toEqual({ results: [{ name: 'Lab Hall (#4)', value: '4' }] });
+		expect(request.mock.calls[0][1]).toMatchObject({ url: '/venues/options' });
+	});
+
 	it('searchEvents labels events with their time and a non-public status, and pages', async () => {
 		const { ctx, request } = loader([
 			{
