@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.1 (2026-12-19)
+
+- The node and trigger codex files now give node version 1.1, matching the nodes' default version. No change in behaviour.
+
 ## 0.2.0 (2026-12-19)
 
 Field audit against FluentEvent 1.4.0. Older FluentEvent versions keep working; the venue features need 1.4.0.
