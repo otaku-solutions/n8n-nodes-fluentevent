@@ -73,6 +73,11 @@ describe('body and query mapping uses FluentEvent field names', () => {
 		['event', 'create', 'entryType', 'body', 'entry_type'],
 		['event', 'create', 'description', 'body', 'description_md'],
 		['event', 'create', 'showGuestCount', 'body', 'show_guest_count'],
+		['event', 'create', 'venueSource', 'body', 'venue_source'],
+		['event', 'update', 'city', 'body', 'city'],
+		['event', 'create', 'zipCode', 'body', 'zip_code'],
+		['event', 'update', 'country', 'body', 'country'],
+		['event', 'create', 'mapUrl', 'body', 'map_url'],
 		['event', 'getAll', 'calendarId', 'query', 'calendar_id'],
 		['event', 'getAll', 'period', 'query', 'period'],
 		['guest', 'create', 'sendEmail', 'body', 'send_email'],
@@ -122,5 +127,25 @@ describe('from version 1.1, optional fields sit in a collection', () => {
 				!allowed.has(property.name),
 		);
 		expect(loose.map((property) => property.name)).toEqual([]);
+	});
+});
+
+describe('event venue source (FluentEvent 1.4.0)', () => {
+	const field = (name: string) =>
+		properties.find(
+			(property) =>
+				property.name === name && property.displayOptions?.show?.resource?.includes('event'),
+		);
+
+	it("sends no venue_source for 'This Event Only'", () => {
+		const value = field('venueSource')?.routing?.send?.value;
+		expect(value).toBe("={{ $value === 'custom' ? undefined : $value }}");
+		expect(field('venueSource')?.default).toBe('custom');
+	});
+
+	it('asks for a saved venue only with Saved Venue, and for a name otherwise', () => {
+		expect(field('savedVenueId')?.displayOptions?.show?.venueSource).toEqual(['saved']);
+		expect(field('venue')?.displayOptions?.show?.venueSource).toEqual(['custom', 'new']);
+		expect(field('savedVenueId')?.routing?.send?.preSend).toHaveLength(1);
 	});
 });
