@@ -435,6 +435,15 @@ export const eventFields: INodeProperties[] = [
 				},
 			},
 			{
+				displayName: 'Paginate',
+				name: 'paginate',
+				description:
+					"Whether FluentEvent splits the list into pages. Turn off with 'From Date' and 'To Date' at most 62 days apart to get every event in that window in one response; other lists are always paged.",
+				type: 'boolean',
+				default: true,
+				routing: { send: { type: 'query', property: 'paginate', value: '={{ $value ? undefined : false }}' } },
+			},
+			{
 				displayName: 'Period',
 				name: 'period',
 				type: 'options',
