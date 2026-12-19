@@ -6,6 +6,7 @@ import {
 	eventLocator,
 	eventLocatorWithSlug,
 	VENUE_TYPE_OPTIONS,
+	venueLocator,
 } from '../../shared/descriptions';
 import { eventBySlug, eventTimesToBody, recordWith } from '../../shared/fluentevent';
 import {
@@ -26,10 +27,11 @@ const EVENT_SIMPLE_FIELDS = [
 	'timezone',
 	'venue_type',
 	'meta',
+	'location',
 	'guests_count',
 ];
 
-/** Every field an event has (1.3.0, live on nodes-lab, 2026-12-06), for 'Selected Fields'. */
+/** Every field an event has (1.3.0, live on nodes-lab, 2026-12-06; `location` and `venue_id` from 1.4.0), for 'Selected Fields'. */
 const EVENT_ALL_FIELDS = [
 	'calendar',
 	'calendar_id',
@@ -40,6 +42,7 @@ const EVENT_ALL_FIELDS = [
 	'end_at_site',
 	'guests_count',
 	'id',
+	'location',
 	'meta',
 	'parent_event_id',
 	'post_id',
@@ -53,6 +56,7 @@ const EVENT_ALL_FIELDS = [
 	'timezone',
 	'title',
 	'updated_at',
+	'venue_id',
 	'venue_type',
 ];
 
@@ -196,13 +200,58 @@ export const eventFields: INodeProperties[] = [
 		routing: body('venue_type'),
 	},
 	{
+		displayName: 'Venue Source',
+		name: 'venueSource',
+		description: 'Where the place comes from. Saved venues need FluentEvent 1.4.0 or later.',
+		type: 'options',
+		options: [
+			{
+				name: 'This Event Only',
+				value: 'custom',
+				description: "The place typed in 'Venue' and the address fields, kept on this event only",
+			},
+			{
+				name: 'New Saved Venue',
+				value: 'new',
+				description:
+					"Saves the place typed in 'Venue' as a new venue (its name must be unused, and 'Address' is required) and links it",
+			},
+			{
+				name: 'Saved Venue',
+				value: 'saved',
+				description: 'Links a venue saved earlier; the event shows its name and address',
+			},
+		],
+		default: 'custom',
+		required: true,
+		displayOptions: { show: { ...show(writeOps), venueType: ['offline', 'hybrid'] } },
+		routing: {
+			send: {
+				type: 'body',
+				property: 'venue_source',
+				value: "={{ $value === 'custom' ? undefined : $value }}",
+			},
+		},
+	},
+	{
+		...venueLocator,
+		name: 'savedVenueId',
+		description: 'The saved venue the event takes place at',
+		displayOptions: {
+			show: { ...show(writeOps), venueType: ['offline', 'hybrid'], venueSource: ['saved'] },
+		},
+		routing: { send: { preSend: [parameterToBody('savedVenueId', 'venue_id')] } },
+	},
+	{
 		displayName: 'Venue',
 		name: 'venue',
 		description: 'The name of the place, e.g. Lab Hall',
 		type: 'string',
 		default: '',
 		required: true,
-		displayOptions: { show: { ...show(writeOps), venueType: ['offline', 'hybrid'] } },
+		displayOptions: {
+			show: { ...show(writeOps), venueType: ['offline', 'hybrid'], venueSource: ['custom', 'new'] },
+		},
 		routing: body('venue'),
 	},
 	{
@@ -249,7 +298,8 @@ export const eventFields: INodeProperties[] = [
 			{
 				displayName: 'Address',
 				name: 'address',
-				description: "The venue's address, up to 500 characters",
+				description:
+					"The venue's street address, up to 500 characters. Required for a 'New Saved Venue'; not used with a 'Saved Venue'.",
 				type: 'string',
 				typeOptions: { rows: 2 },
 				default: '',
@@ -277,6 +327,22 @@ export const eventFields: INodeProperties[] = [
 				routing: body('capacity'),
 			},
 			{
+				displayName: 'City',
+				name: 'city',
+				description: "The venue's city, up to 100 characters (FluentEvent 1.4.0 and later)",
+				type: 'string',
+				default: '',
+				routing: body('city'),
+			},
+			{
+				displayName: 'Country',
+				name: 'country',
+				description: "The venue's country, up to 100 characters (FluentEvent 1.4.0 and later)",
+				type: 'string',
+				default: '',
+				routing: body('country'),
+			},
+			{
 				displayName: 'Cover Image URL',
 				name: 'coverUrl',
 				description: 'The URL of the cover image',
@@ -294,6 +360,15 @@ export const eventFields: INodeProperties[] = [
 				typeOptions: { rows: 4 },
 				default: '',
 				routing: body('description_md'),
+			},
+			{
+				displayName: 'Map URL',
+				name: 'mapUrl',
+				description: 'A link to the venue on a map (FluentEvent 1.4.0 and later)',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. https://maps.example.com/lab-hall',
+				routing: body('map_url'),
 			},
 			{
 				displayName: 'Show Guest Count',
@@ -319,6 +394,14 @@ export const eventFields: INodeProperties[] = [
 				type: 'boolean',
 				default: false,
 				routing: yesNo('waitlist'),
+			},
+			{
+				displayName: 'ZIP Code',
+				name: 'zipCode',
+				description: "The venue's postal code, up to 20 characters (FluentEvent 1.4.0 and later)",
+				type: 'string',
+				default: '',
+				routing: body('zip_code'),
 			},
 		],
 	},
@@ -350,6 +433,15 @@ export const eventFields: INodeProperties[] = [
 				routing: {
 					send: { type: 'query', property: 'start_date', value: '={{ $value ? String($value).slice(0, 10) : undefined }}' },
 				},
+			},
+			{
+				displayName: 'Paginate',
+				name: 'paginate',
+				description:
+					"Whether FluentEvent splits the list into pages. Turn off with 'From Date' and 'To Date' at most 62 days apart to get every event in that window in one response; other lists are always paged.",
+				type: 'boolean',
+				default: true,
+				routing: { send: { type: 'query', property: 'paginate', value: '={{ $value ? undefined : false }}' } },
 			},
 			{
 				displayName: 'Period',
