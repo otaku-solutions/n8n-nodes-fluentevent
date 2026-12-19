@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-19)
+
+Field audit against FluentEvent 1.4.0. Older FluentEvent versions keep working; the venue features need 1.4.0.
+
+- **Venue** resource (FluentEvent 1.4.0): Create, Delete, Get Many and Update saved venues, with a venue picker.
+- **Event › Create / Update**: **Venue Source** for in-person and hybrid events (this event only, a new saved venue, or a saved venue), plus **City**, **ZIP Code**, **Country** and **Map URL**. The default keeps existing workflows unchanged. Output fields gain `location` and `venue_id`.
+- **Event › Get Many** and **Community Event › Get Many**: **Paginate** filter. Turned off with a date window of at most 62 days, FluentEvent returns the whole window in one response.
+
 ## 0.1.1 (2026-12-08)
 
 Changes asked for in n8n's verification review.
