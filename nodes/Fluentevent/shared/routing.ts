@@ -159,7 +159,12 @@ export function unwrap(path: string): PostReceiveAction {
 		this: IExecuteSingleFunctions,
 		items: INodeExecutionData[],
 	): Promise<INodeExecutionData[]> {
-		const value = getPath(items[0]?.json, path);
+		let value = getPath(items[0]?.json, path);
+		// An unpaged list (`paginate=false`) answers a plain array where the paginator's `data` was.
+		if (value === undefined && path.endsWith('.data')) {
+			const parent = getPath(items[0]?.json, path.slice(0, -'.data'.length));
+			if (Array.isArray(parent)) value = parent;
+		}
 		if (Array.isArray(value)) return value.map((json) => ({ json: json as IDataObject }));
 		if (value && typeof value === 'object') return [{ json: value as IDataObject }];
 		return [];
@@ -198,13 +203,15 @@ export const markDeleted: PostReceiveAction = async function (): Promise<INodeEx
 
 /**
  * Pagination for 'Return All': requests `page` 1, 2, … with `per_page` in the
- * query string until a page comes back short.
+ * query string until a page comes back short, or comes back the same as the
+ * page before (an unpaged list ignores `page`).
  */
 export async function paginateAll(
 	this: IExecutePaginationFunctions,
 	requestData: DeclarativeRestApiSettings.ResultOptions,
 ): Promise<INodeExecutionData[]> {
 	const results: INodeExecutionData[] = [];
+	let previousFirst: string | undefined;
 	for (let page = 1; page <= 10_000; page++) {
 		const pageItems = await this.makeRoutingRequest({
 			...requestData,
@@ -213,6 +220,10 @@ export async function paginateAll(
 				qs: { ...(requestData.options.qs ?? {}), page, per_page: PAGE_SIZE },
 			},
 		});
+		// An unpaged answer (`paginate=false`) ignores `page`: the same list again means it was all of it.
+		const first = pageItems.length ? JSON.stringify(pageItems[0].json) : undefined;
+		if (page > 1 && first !== undefined && first === previousFirst) break;
+		previousFirst = first;
 		results.push(...pageItems);
 		if (pageItems.length < PAGE_SIZE) break;
 	}

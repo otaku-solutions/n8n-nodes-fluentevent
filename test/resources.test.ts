@@ -80,6 +80,8 @@ describe('body and query mapping uses FluentEvent field names', () => {
 		['event', 'create', 'mapUrl', 'body', 'map_url'],
 		['event', 'getAll', 'calendarId', 'query', 'calendar_id'],
 		['event', 'getAll', 'period', 'query', 'period'],
+		['event', 'getAll', 'paginate', 'query', 'paginate'],
+		['communityEvent', 'getAll', 'paginate', 'query', 'paginate'],
 		['guest', 'create', 'sendEmail', 'body', 'send_email'],
 		['guest', 'create', 'userId', 'body', 'user_id'],
 		['guest', 'update', 'userId', 'body', 'user_id'],

@@ -85,7 +85,7 @@ Send: `name`* (unique), `address`* (max 500), `city`, `zip_code`, `country`, `ma
 - `search` (login, email, display name), `role_in` (comma-separated roles). 50 at most, ordered by display name.
 
 ### Community
-- List: `space` (space slug), `scope` (`upcoming` default, `past`, other = nearest first), `search`, `from`/`to`/`timezone`, `page`, `per_page`. Only events whose FluentCommunity post the connected user can see.
+- List: `space` (space slug), `scope` (`upcoming` default, `past`, other = nearest first), `search`, `from`/`to`/`timezone`, `paginate` (false with a `from`/`to` window of at most 62 days returns the whole window), `page`, `per_page`. Only events whose FluentCommunity post the connected user can see.
 - Register: `status` (`going`, `not_going`), `name` (open events). Acts as the connected WordPress user. Rate limit 10 a minute.
 
 ## 5. Verified quirks (2026-12-06)
